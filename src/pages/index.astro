@@ -1,0 +1,133 @@
+---
+import '../styles/global.css';
+import Slide1Cover         from '../components/Slide1Cover.astro';
+import Slide2ChiSiamo      from '../components/Slide2ChiSiamo.astro';
+import Slide3Numeri        from '../components/Slide3Numeri.astro';
+import Slide4Perche        from '../components/Slide4Perche.astro';
+import Slide5Tiramisu      from '../components/Slide5Tiramisu.astro';
+import Slide6Proposta      from '../components/Slide6Proposta.astro';
+import Slide7CostoContatto from '../components/Slide7CostoContatto.astro';
+import Slide8Conclusione   from '../components/Slide8Conclusione.astro';
+import Slide9Contatti      from '../components/Slide9Contatti.astro';
+---
+
+<!doctype html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Magna Roma — Proposta di Partnership" />
+  <title>Magna Roma — Proposta di Partnership</title>
+  <link rel="icon" href="/images/magnaroma.svg" type="image/svg+xml" />
+</head>
+<body>
+
+  <div class="progress-bar" id="progressBar"></div>
+  <nav class="nav-dots" id="navDots"></nav>
+  <button class="arrow arrow-prev" id="btnPrev">&#8593;</button>
+  <button class="arrow arrow-next" id="btnNext">&#8595;</button>
+  <div class="slide-counter" id="slideCounter"></div>
+
+  <div class="deck" id="deck">
+    <Slide1Cover />
+    <Slide2ChiSiamo />
+    <Slide3Numeri />
+    <Slide4Perche />
+    <Slide5Tiramisu />
+    <Slide6Proposta />
+    <Slide7CostoContatto />
+    <Slide8Conclusione />
+    <Slide9Contatti />
+  </div>
+
+  <script>
+    const slides      = Array.from(document.querySelectorAll('.slide'));
+    const navDots     = document.getElementById('navDots')!;
+    const progressBar = document.getElementById('progressBar')!;
+    const btnPrev     = document.getElementById('btnPrev') as HTMLButtonElement;
+    const btnNext     = document.getElementById('btnNext') as HTMLButtonElement;
+    const counter     = document.getElementById('slideCounter')!;
+    let current   = 0;
+    let animating = false;
+
+    slides.forEach((_, i) => {
+      const btn = document.createElement('button');
+      btn.title = `Slide ${i + 1}`;
+      btn.addEventListener('click', () => goTo(i));
+      navDots.appendChild(btn);
+    });
+
+    function goTo(idx: number) {
+      if (animating || idx === current || idx < 0 || idx >= slides.length) return;
+      animating = true;
+      const prev = slides[current];
+      const next = slides[idx];
+      prev.classList.add('exit-up');
+      prev.classList.remove('active');
+      setTimeout(() => {
+        prev.classList.remove('exit-up');
+        current = idx;
+        next.classList.add('active');
+        updateUI();
+        runCounters(next);
+        setTimeout(() => { animating = false; }, 700);
+      }, 50);
+    }
+
+    function navigate(dir: number) { goTo(current + dir); }
+
+    function updateUI() {
+      navDots.querySelectorAll('button').forEach((d, i) =>
+        d.classList.toggle('active', i === current)
+      );
+      progressBar.style.width = ((current + 1) / slides.length * 100) + '%';
+      btnPrev.disabled = current === 0;
+      btnNext.disabled = current === slides.length - 1;
+      counter.textContent = `${current + 1} / ${slides.length}`;
+    }
+
+    function runCounters(slide: Element) {
+      slide.querySelectorAll('.counter').forEach(el => {
+        const target   = parseInt((el as HTMLElement).dataset.target ?? '0', 10);
+        const duration = 1200;
+        const start    = performance.now();
+        function step(now: number) {
+          const progress = Math.min((now - start) / duration, 1);
+          const eased    = 1 - Math.pow(1 - progress, 3);
+          const val      = Math.round(eased * target);
+          el.textContent = val >= 1000 ? val.toLocaleString('it-IT') : String(val);
+          if (progress < 1) requestAnimationFrame(step);
+        }
+        requestAnimationFrame(step);
+      });
+    }
+
+    document.addEventListener('keydown', e => {
+      if (['ArrowDown','ArrowRight',' '].includes(e.key)) { e.preventDefault(); navigate(1); }
+      else if (['ArrowUp','ArrowLeft'].includes(e.key))   { e.preventDefault(); navigate(-1); }
+    });
+
+    let wheelLock = false;
+    document.addEventListener('wheel', e => {
+      e.preventDefault();
+      if (wheelLock) return;
+      wheelLock = true;
+      navigate(e.deltaY > 0 ? 1 : -1);
+      setTimeout(() => { wheelLock = false; }, 900);
+    }, { passive: false });
+
+    let touchStartY = 0;
+    document.addEventListener('touchstart', e => { touchStartY = e.touches[0].clientY; }, { passive: true });
+    document.addEventListener('touchend',   e => {
+      const diff = touchStartY - e.changedTouches[0].clientY;
+      if (Math.abs(diff) > 40) navigate(diff > 0 ? 1 : -1);
+    }, { passive: true });
+
+    btnPrev.addEventListener('click', () => navigate(-1));
+    btnNext.addEventListener('click', () => navigate(1));
+
+    slides[0].classList.add('active');
+    updateUI();
+  </script>
+</body>
+</html>
